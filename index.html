@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Code Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080810;--surface:#111118;--card:#18181f;
+  --border:rgba(255,255,255,.07);--border-h:rgba(255,255,255,.13);
+  --accent:#6c63ff;--a2:#ff6584;--a3:#43e8a0;--amber:#fbbf24;
+  --text:#e8e8f2;--muted:#6b6b90;--dim:#383850;
+  --mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(108,99,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(108,99,255,.03) 1px,transparent 1px);background-size:28px 28px;pointer-events:none;z-index:0}
+.blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.1;pointer-events:none;z-index:0}
+.b1{width:500px;height:500px;background:var(--accent);top:-150px;right:-150px;animation:drift 14s ease-in-out infinite alternate}
+.b2{width:350px;height:350px;background:var(--a2);bottom:-80px;left:-100px;animation:drift 18s ease-in-out infinite alternate-reverse}
+.b3{width:250px;height:250px;background:var(--a3);top:45%;left:35%;animation:drift 11s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(25px,15px)}}
+main{position:relative;z-index:1;width:100%;max-width:720px;padding:3rem 1.5rem 5rem}
+header{text-align:center;margin-bottom:2.5rem}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(108,99,255,.1);border:1px solid rgba(108,99,255,.2);border-radius:100px;padding:4px 14px;font-size:11px;font-family:var(--mono);color:var(--accent);letter-spacing:.06em;margin-bottom:1rem}
+h1{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:600;background:linear-gradient(130deg,#fff 40%,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.2;margin-bottom:.6rem}
+.tagline{font-size:14px;color:var(--muted);line-height:1.7}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:1.75rem;margin-bottom:1.25rem;transition:border-color .3s}
+.card:hover{border-color:var(--border-h)}
+.slabel{font-size:11px;font-family:var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;display:block}
+.inp-wrap{position:relative;margin-bottom:1.2rem}
+.inp-wrap textarea{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:14px;font-family:var(--sans);color:var(--text);resize:vertical;min-height:72px;line-height:1.6;transition:border-color .2s,box-shadow .2s;outline:none}
+.inp-wrap textarea:focus{border-color:rgba(108,99,255,.5);box-shadow:0 0 0 3px rgba(108,99,255,.1)}
+.char-c{position:absolute;bottom:8px;right:12px;font-size:11px;font-family:var(--mono);color:var(--dim)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.2rem}
+.ogrp label{font-size:11px;font-family:var(--mono);color:var(--muted);letter-spacing:.07em;text-transform:uppercase;display:block;margin-bottom:6px}
+.sel-wrap{position:relative}
+.sel-wrap select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:13px;font-family:var(--sans);color:var(--text);appearance:none;cursor:pointer;transition:border-color .2s;outline:none}
+.sel-wrap select:hover,.sel-wrap select:focus{border-color:rgba(108,99,255,.4)}
+.sel-wrap::after{content:'▾';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;font-size:11px}
+.color-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.4rem}
+.cf{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:8px 12px;cursor:pointer;transition:border-color .2s}
+.cf:hover{border-color:rgba(108,99,255,.4)}
+.cf input[type=color]{width:26px;height:26px;border:none;border-radius:5px;padding:0;cursor:pointer;background:none}
+.cf span{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.gen-btn{width:100%;height:50px;background:linear-gradient(135deg,var(--accent),#8b7fff);border:none;border-radius:11px;color:#fff;font-size:15px;font-family:var(--sans);font-weight:600;cursor:pointer;transition:transform .15s,box-shadow .2s;position:relative;overflow:hidden}
+.gen-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.15),transparent);opacity:0;transition:opacity .2s}
+.gen-btn:hover::before{opacity:1}
+.gen-btn:hover{box-shadow:0 8px 28px rgba(108,99,255,.4);transform:translateY(-1px)}
+.gen-btn:active{transform:scale(.98)}
+.qr-out{display:none;text-align:center}
+.qr-out.vis{display:block}
+.qr-frame{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:18px;padding:18px;margin-bottom:1.4rem;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 20px 60px rgba(0,0,0,.5)}
+#qr-canvas{display:block;border-radius:4px}
+.stats{display:flex;justify-content:center;gap:2rem;margin-bottom:1.4rem;flex-wrap:wrap}
+.stat{text-align:center}
+.sv{font-size:20px;font-weight:600;font-family:var(--mono);color:var(--text);display:block}
+.sl{font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ab{height:42px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-size:13px;font-family:var(--sans);cursor:pointer;transition:background .2s,border-color .2s,transform .1s;display:flex;align-items:center;justify-content:center;gap:6px}
+.ab:hover{background:var(--card);border-color:var(--border-h)}
+.ab:active{transform:scale(.97)}
+.ab.ac{border-color:rgba(108,99,255,.35);color:#a8a0ff}
+/* How it works */
+.how-title{font-size:11px;font-family:var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:1rem}
+.tabs{display:flex;gap:6px;margin-bottom:1.25rem;flex-wrap:wrap}
+.tab{height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-family:var(--mono);cursor:pointer;transition:all .2s}
+.tab.active,.tab:hover{background:rgba(108,99,255,.12);border-color:rgba(108,99,255,.3);color:var(--accent)}
+.panel{display:none}.panel.active{display:block}
+.pdesc{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.7}
+.byte-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;font-family:var(--mono)}
+.byte-char{width:28px;text-align:center;color:var(--text);background:rgba(108,99,255,.1);border-radius:4px;padding:3px 0;flex-shrink:0}
+.byte-dec{width:32px;color:var(--muted);text-align:right;flex-shrink:0}
+.byte-bin{flex:1;letter-spacing:.08em}
+.arw{color:var(--dim);flex-shrink:0}
+.bin-stream{font-family:var(--mono);font-size:11px;line-height:2;word-break:break-all;background:var(--surface);border-radius:10px;padding:12px;margin-bottom:10px}
+.legend{font-size:11px;font-family:var(--mono);color:var(--dim);margin-top:8px}
+.legend span{margin-right:12px}
+#mini-wrap{display:flex;justify-content:center;margin:12px 0}
+#mini-canvas{border-radius:6px;box-shadow:0 0 0 2px rgba(255,255,255,.06)}
+.rs-row{font-family:var(--mono);font-size:12px;color:var(--muted);line-height:2;margin-bottom:2px}
+/* Accordion */
+.acc{display:flex;flex-direction:column;gap:8px;margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border)}
+.acc-label{font-size:11px;font-family:var(--mono);color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.75rem}
+.si{border:1px solid var(--border);border-radius:11px;overflow:hidden;transition:border-color .2s}
+.si:hover{border-color:var(--border-h)}
+.sh{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;user-select:none}
+.snum{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-family:var(--mono);font-weight:600;flex-shrink:0}
+.n1{background:rgba(108,99,255,.15);color:var(--accent)}
+.n2{background:rgba(255,101,132,.15);color:var(--a2)}
+.n3{background:rgba(67,232,160,.15);color:var(--a3)}
+.n4{background:rgba(251,191,36,.12);color:var(--amber)}
+.sname{font-size:13px;font-weight:500;flex:1}
+.schev{color:var(--dim);font-size:11px;transition:transform .2s}
+.schev.open{transform:rotate(180deg)}
+.sbody{display:none;padding:0 14px 12px 50px;font-size:12px;font-family:var(--mono);color:var(--muted);line-height:1.9;background:var(--surface);border-top:1px solid var(--border);word-break:break-all}
+.sbody.open{display:block}
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--card);border:1px solid rgba(67,232,160,.3);color:var(--a3);padding:9px 18px;border-radius:100px;font-size:12px;font-family:var(--mono);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:999}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{position:relative;z-index:1;text-align:center;padding:2rem;font-size:11px;font-family:var(--mono);color:var(--dim)}
+@keyframes pulse-in{0%{transform:scale(.88);opacity:0}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+.qr-frame.anim{animation:pulse-in .4s ease forwards}
+@media(max-width:500px){.opts,.color-row,.acts{grid-template-columns:1fr}.stats{gap:1rem}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<main>
+  <header>
+    <div class="badge">⬡ QR Generator v3.0</div>
+    <h1>QR Code Math</h1>
+    <p class="tagline">Type any text or URL — get an instant QR Code<br>powered by binary encoding &amp; Reed-Solomon error correction</p>
+  </header>
+
+  <div class="card">
+    <span class="slabel">Data / Text / URL</span>
+    <div class="inp-wrap">
+      <textarea id="txt" oninput="updateCount()">amzgroup.xyz</textarea>
+      <span class="char-c" id="char-c">17 chars</span>
+    </div>
+    <div class="opts">
+      <div class="ogrp">
+        <label>Error Correction</label>
+        <div class="sel-wrap">
+          <select id="ecl">
+            <option value="L">L — 7% recovery</option>
+            <option value="M" selected>M — 15% recovery</option>
+            <option value="Q">Q — 25% recovery</option>
+            <option value="H">H — 30% recovery</option>
+          </select>
+        </div>
+      </div>
+      <div class="ogrp">
+        <label>Output Size</label>
+        <div class="sel-wrap">
+          <select id="size">
+            <option value="200">200 × 200</option>
+            <option value="256" selected>256 × 256</option>
+            <option value="320">320 × 320</option>
+            <option value="400">400 × 400</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="color-row">
+      <div class="cf" onclick="document.getElementById('dc').click()">
+        <input type="color" id="dc" value="#000000"><span>Module color</span>
+      </div>
+      <div class="cf" onclick="document.getElementById('lc').click()">
+        <input type="color" id="lc" value="#ffffff"><span>Background color</span>
+      </div>
+    </div>
+    <button class="gen-btn" onclick="generate()">&#9654; Generate QR Code</button>
+  </div>
+
+  <div class="card qr-out" id="qr-out">
+    <div class="qr-frame" id="qr-frame">
+      <canvas id="qr-canvas"></canvas>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="acts">
+      <button class="ab ac" onclick="dlPNG()">⬇ Download PNG</button>
+      <button class="ab ac" onclick="dlSVG()">⬇ Download SVG</button>
+      <button class="ab" onclick="copyB64()">⧉ Copy Base64</button>
+      <button class="ab" onclick="shareQR()">↗ Share</button>
+    </div>
+  </div>
+
+  <div class="card" id="how-card" style="display:none">
+    <p class="how-title">⬡ How Your QR Was Built</p>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab(0,this)">1 · Binary</button>
+      <button class="tab" onclick="showTab(1,this)">2 · Bit Stream</button>
+      <button class="tab" onclick="showTab(2,this)">3 · Reed-Solomon</button>
+      <button class="tab" onclick="showTab(3,this)">4 · Matrix</button>
+    </div>
+
+    <div class="panel active" id="p0">
+      <p class="pdesc">Each character is converted to its ASCII decimal value, then written as an 8-bit binary number. Dark modules in the QR = <span style="color:var(--accent)">1</span>, light = <span style="color:var(--dim)">0</span>.</p>
+      <div id="byte-table"></div>
+    </div>
+
+    <div class="panel" id="p1">
+      <p class="pdesc">The full bitstream: mode indicator + character count + all data bytes + terminator, all joined into one binary string.</p>
+      <div class="bin-stream" id="bitstream"></div>
+      <div class="legend">
+        <span style="color:var(--accent)">■ mode</span>
+        <span style="color:var(--a2)">■ char count</span>
+        <span style="color:var(--a3)">■ data bytes</span>
+        <span style="color:var(--amber)">■ terminator</span>
+      </div>
+    </div>
+
+    <div class="panel" id="p2">
+      <p class="pdesc">Reed-Solomon error correction bytes are computed over Galois Field GF(256). These extra bytes let a scanner reconstruct data even if part of the QR is damaged or covered.</p>
+      <div id="rs-out"></div>
+    </div>
+
+    <div class="panel" id="p3">
+      <p class="pdesc">The bitstream is placed into a 2D grid. Three <span style="color:var(--accent)">Finder Patterns</span> anchor the corners. <span style="color:var(--a2)">Timing rows</span> set the grid spacing. Data fills remaining cells in a zigzag. A <span style="color:var(--a3)">Mask XOR</span> balances dark/light modules.</p>
+      <div id="mini-wrap"><canvas id="mini-canvas" width="210" height="210"></canvas></div>
+      <div class="legend" style="text-align:center">
+        <span style="color:var(--accent)">■ Finder</span>
+        <span style="color:var(--a2)">■ Timing</span>
+        <span style="color:var(--a3)">■ Data (dark)</span>
+        <span style="color:var(--dim)">■ Data (light)</span>
+      </div>
+    </div>
+
+    <div class="acc">
+      <p class="acc-label">Raw output per step</p>
+      <div class="si"><div class="sh" onclick="tog(0)"><span class="snum n1">1</span><span class="sname">Binary encoding</span><span class="schev" id="ch0">▾</span></div><div class="sbody" id="sb0"></div></div>
+      <div class="si"><div class="sh" onclick="tog(1)"><span class="snum n2">2</span><span class="sname">Mode + length header</span><span class="schev" id="ch1">▾</span></div><div class="sbody" id="sb1"></div></div>
+      <div class="si"><div class="sh" onclick="tog(2)"><span class="snum n3">3</span><span class="sname">Reed-Solomon EC bytes</span><span class="schev" id="ch2">▾</span></div><div class="sbody" id="sb2"></div></div>
+      <div class="si"><div class="sh" onclick="tog(3)"><span class="snum n4">4</span><span class="sname">Matrix &amp; masking</span><span class="schev" id="ch3">▾</span></div><div class="sbody" id="sb3"></div></div>
+    </div>
+  </div>
+</main>
+
+<footer class="badge">power and built by AMZGROUP </footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================================================
+   Minimal QR Code encoder (Version 1, Byte mode, M/L/Q/H)
+   No external library — single canvas output guaranteed
+   ====================================================== */
+
+// --- GF(256) arithmetic ---
+const GF_EXP = new Uint8Array(512);
+const GF_LOG = new Uint8Array(256);
+(function(){
+  let x=1;
+  for(let i=0;i<255;i++){
+    GF_EXP[i]=x; GF_LOG[x]=i;
+    x=(x<<1)^(x&128?285:0);
+  }
+  for(let i=255;i<512;i++) GF_EXP[i]=GF_EXP[i-255];
+})();
+const gfMul=(a,b)=>(a&&b)?GF_EXP[GF_LOG[a]+GF_LOG[b]]:0;
+const gfPow=(x,p)=>GF_EXP[(GF_LOG[x]*p)%255];
+
+function rsGenerator(n){
+  let g=[1];
+  for(let i=0;i<n;i++){
+    const factor=[1,gfPow(2,i)];
+    const r=new Array(g.length+factor.length-1).fill(0);
+    for(let a=0;a<g.length;a++) for(let b=0;b<factor.length;b++) r[a+b]^=gfMul(g[a],factor[b]);
+    g=r;
+  }
+  return g;
+}
+
+function rsEncode(data,n){
+  const gen=rsGenerator(n);
+  const msg=[...data,...new Array(n).fill(0)];
+  for(let i=0;i<data.length;i++){
+    const c=msg[i];
+    if(c) for(let j=0;j<gen.length;j++) msg[i+j]^=gfMul(gen[j],c);
+  }
+  return msg.slice(data.length);
+}
+
+// --- QR encoder (Version 1 = 21x21) ---
+// EC codewords per level for version 1
+const EC_CODEWORDS={L:7,M:10,Q:13,H:17};
+const DATA_CODEWORDS={L:19,M:16,Q:13,H:9};
+
+function encodeQR(text, ecLevel){
+  const bytes=[];
+  for(let i=0;i<text.length;i++) bytes.push(text.charCodeAt(i));
+
+  const maxData=DATA_CODEWORDS[ecLevel];
+  if(bytes.length>maxData) return null; // too long for V1
+
+  // Build bitstream
+  const bits=[];
+  const push=(val,len)=>{ for(let i=len-1;i>=0;i--) bits.push((val>>i)&1); };
+
+  push(0b0100,4);          // mode: byte
+  push(bytes.length,8);    // character count
+  for(const b of bytes) push(b,8); // data bytes
+  push(0,4);               // terminator
+
+  // Pad to byte boundary
+  while(bits.length%8) bits.push(0);
+
+  // Pad to capacity
+  const padBytes=[0xEC,0x11];
+  let pi=0;
+  while(bits.length<maxData*8){ push(padBytes[pi%2],8); pi++; }
+
+  // Convert to byte array
+  const dataBytes=[];
+  for(let i=0;i<bits.length;i+=8){
+    let b=0;
+    for(let j=0;j<8;j++) b=(b<<1)|bits[i+j];
+    dataBytes.push(b);
+  }
+
+  // Reed-Solomon
+  const ecBytes=rsEncode(dataBytes, EC_CODEWORDS[ecLevel]);
+
+  // Final codewords
+  const codewords=[...dataBytes,...ecBytes];
+
+  return {bits, dataBytes, ecBytes, codewords};
+}
+
+// --- Matrix builder ---
+function buildMatrix(codewords){
+  const S=21;
+  const m=Array.from({length:S},()=>new Array(S).fill(-1)); // -1 = unfilled
+  const func=Array.from({length:S},()=>new Array(S).fill(false));
+
+  function setFunc(r,c,v){ m[r][c]=v; func[r][c]=true; }
+
+  // Finder pattern
+  function finder(row,col){
+    for(let r=0;r<7;r++){
+      for(let c=0;c<7;c++){
+        const edge=(r===0||r===6||c===0||c===6);
+        const inner=(r>=2&&r<=4&&c>=2&&c<=4);
+        setFunc(row+r,col+c,(edge||inner)?1:0);
+      }
+    }
+    // Separator
+    for(let i=0;i<8;i++){
+      if(row+7<S && col+i<S) setFunc(row+7,col+i,0);
+      if(row+i<S && col+7<S) setFunc(row+i,col+7,0);
+      if(row-1>=0 && col+i<S) setFunc(row-1,col+i,0);
+      if(row+i<S && col-1>=0) setFunc(row+i,col-1,0);
+    }
+  }
+  finder(0,0); finder(0,14); finder(14,0);
+
+  // Timing
+  for(let i=8;i<13;i++){
+    setFunc(6,i,(i%2===0)?1:0);
+    setFunc(i,6,(i%2===0)?1:0);
+  }
+
+  // Dark module
+  setFunc(13,8,1);
+
+  // Format info (placeholder – mask pattern 0: 101010000010010)
+  const formatBits=[1,0,1,0,1,0,0,0,0,0,1,0,0,1,0];
+  // Top-left horizontal
+  let fi=0;
+  for(let c=0;c<=8;c++){
+    if(c===6) continue;
+    setFunc(8,c,formatBits[fi++]);
+  }
+  // Top-left vertical
+  fi=formatBits.length-1;
+  for(let r=8;r>=0;r--){
+    if(r===6) continue;
+    setFunc(r,8,formatBits[fi--]);
+  }
+  // Bottom-left vertical
+  fi=0;
+  for(let r=14;r<S;r++) setFunc(r,8,formatBits[fi++]);
+  // Top-right horizontal
+  fi=formatBits.length-1;
+  for(let c=13;c<S;c++) setFunc(8,c,formatBits[fi--]);
+
+  // Data placement (zigzag)
+  let bitIdx=0;
+  const allBits=[];
+  for(const cw of codewords) for(let i=7;i>=0;i--) allBits.push((cw>>i)&1);
+
+  let up=true;
+  for(let col=S-1;col>0;col-=2){
+    if(col===6) col=5;
+    for(let rr=0;rr<S;rr++){
+      const r=up?(S-1-rr):rr;
+      for(let dc=0;dc<2;dc++){
+        const c=col-dc;
+        if(!func[r][c]){
+          const bit=bitIdx<allBits.length?allBits[bitIdx++]:0;
+          // Apply mask pattern 0: (row+col)%2===0 → flip
+          m[r][c]=((r+c)%2===0)?(bit^1):bit;
+        }
+      }
+    }
+    up=!up;
+  }
+
+  return m;
+}
+
+// --- Render to canvas ---
+function renderQR(matrix, canvas, darkHex, lightHex, pixelSize){
+  const S=matrix.length;
+  const quiet=4;
+  const total=(S+quiet*2)*pixelSize;
+  canvas.width=total; canvas.height=total;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle=lightHex;
+  ctx.fillRect(0,0,total,total);
+  for(let r=0;r<S;r++){
+    for(let c=0;c<S;c++){
+      ctx.fillStyle=matrix[r][c]===1?darkHex:lightHex;
+      ctx.fillRect((c+quiet)*pixelSize,(r+quiet)*pixelSize,pixelSize,pixelSize);
+    }
+  }
+}
+
+// --- Main generate ---
+function generate(){
+  const txt=document.getElementById('txt').value.trim();
+  if(!txt){showToast('Please enter some text');return}
+
+  const ecLevel=document.getElementById('ecl').value;
+  const canvasSize=parseInt(document.getElementById('size').value);
+  const darkHex=document.getElementById('dc').value;
+  const lightHex=document.getElementById('lc').value;
+
+  const enc=encodeQR(txt,ecLevel);
+  if(!enc){
+    showToast('Text too long for Version 1 QR. Please shorten it.');
+    return;
+  }
+
+  const matrix=buildMatrix(enc.codewords);
+  const pixelSize=Math.floor(canvasSize/(21+8));
+
+  const canvas=document.getElementById('qr-canvas');
+  renderQR(matrix,canvas,darkHex,lightHex,pixelSize);
+
+  // Show output card
+  const qrOut=document.getElementById('qr-out');
+  const frame=document.getElementById('qr-frame');
+  qrOut.classList.add('vis');
+  frame.classList.remove('anim');
+  void frame.offsetWidth;
+  frame.classList.add('anim');
+
+  // Stats
+  const binStr=enc.dataBytes.map(b=>b.toString(2).padStart(8,'0')).join('');
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><span class="sv">${txt.length}</span><span class="sl">bytes</span></div>
+    <div class="stat"><span class="sv">${enc.bits.length}</span><span class="sl">bits</span></div>
+    <div class="stat"><span class="sv">${ecLevel}</span><span class="sl">EC level</span></div>
+    <div class="stat"><span class="sv">${enc.ecBytes.length}</span><span class="sl">EC bytes</span></div>`;
+
+  buildHowItWorks(txt,enc);
+  document.getElementById('how-card').style.display='block';
+  showToast('QR Code generated ✓');
+}
+
+function buildHowItWorks(txt,enc){
+  // Tab 0: byte table
+  const preview=txt.slice(0,20);
+  let rows='';
+  for(let i=0;i<preview.length;i++){
+    const ch=preview[i];
+    const dec=ch.charCodeAt(0);
+    const bin=dec.toString(2).padStart(8,'0');
+    const colored=bin.split('').map(bit=>`<span style="color:${bit==='1'?'var(--a3)':'var(--dim)'}">${bit}</span>`).join('');
+    const disp=ch===' '?'SPC':ch==='\n'?'LF':ch;
+    rows+=`<div class="byte-row">
+      <span class="byte-char">${disp}</span>
+      <span class="arw">→</span>
+      <span class="byte-dec">${dec}</span>
+      <span class="arw">→</span>
+      <span class="byte-bin">${colored}</span>
+    </div>`;
+  }
+  if(txt.length>20) rows+=`<div style="font-size:11px;font-family:var(--mono);color:var(--dim);margin-top:6px">… ${txt.length-20} more characters</div>`;
+  document.getElementById('byte-table').innerHTML=rows;
+
+  // Tab 1: bitstream
+  const mode='0100';
+  const cnt=txt.length.toString(2).padStart(8,'0');
+  const dataStr=enc.dataBytes.map(b=>b.toString(2).padStart(8,'0')).join('');
+  const term='0000';
+
+  const modeHtml=mode.split('').map(b=>`<span style="color:var(--accent)">${b}</span>`).join('');
+  const cntHtml=cnt.split('').map(b=>`<span style="color:var(--a2)">${b}</span>`).join('');
+  const dataPreview=dataStr.slice(0,120);
+  const dataHtml=dataPreview.split('').map(b=>`<span style="color:${b==='1'?'var(--a3)':'var(--dim)'}">${b}</span>`).join('');
+  const more=dataStr.length>120?`<span style="color:var(--dim)">…${dataStr.length-120} more bits</span>`:'';
+  const termHtml=term.split('').map(b=>`<span style="color:var(--amber)">${b}</span>`).join('');
+  document.getElementById('bitstream').innerHTML=modeHtml+' '+cntHtml+' '+dataHtml+more+' '+termHtml;
+
+  // Tab 2: RS bytes
+  let rsHtml='';
+  enc.ecBytes.forEach((b,i)=>{
+    const bin=b.toString(2).padStart(8,'0');
+    const colored=bin.split('').map(bit=>`<span style="color:${bit==='1'?'var(--a3)':'var(--dim)'}">${bit}</span>`).join('');
+    rsHtml+=`<div class="rs-row"><span style="color:var(--dim);margin-right:8px">EC[${String(i).padStart(2,'0')}]</span><span style="color:var(--text);margin-right:8px">${String(b).padStart(3,' ')}</span>${colored}</div>`;
+  });
+  document.getElementById('rs-out').innerHTML=rsHtml;
+
+  // Tab 3: mini matrix
+  const matrix=buildMatrix(enc.codewords);
+  const mc=document.getElementById('mini-canvas');
+  const S=21, cell=Math.floor(210/S);
+  mc.width=S*cell; mc.height=S*cell;
+  const ctx=mc.getContext('2d');
+  // Determine which cells are finder/timing
+  const dummy=buildMatrix(enc.codewords); // reuse — we'll color by position
+  for(let r=0;r<S;r++){
+    for(let c=0;c<S;c++){
+      const val=matrix[r][c];
+      // Finder regions
+      const inFinder=
+        (r<8&&c<8)||(r<8&&c>12)||(r>12&&c<8);
+      // Timing
+      const isTiming=(r===6&&c>=8&&c<=12)||(c===6&&r>=8&&r<=12);
+      if(inFinder) ctx.fillStyle=val===1?'#6c63ff':'rgba(108,99,255,.15)';
+      else if(isTiming) ctx.fillStyle=val===1?'#ff6584':'rgba(255,101,132,.1)';
+      else ctx.fillStyle=val===1?'#43e8a0':'#18181f';
+      ctx.fillRect(c*cell,r*cell,cell,cell);
+    }
+  }
+
+  // Accordion raw data
+  document.getElementById('sb0').textContent=
+    'Input: "'+txt.slice(0,40)+(txt.length>40?'...':'')+
+    '"\n\nBytes: '+enc.dataBytes.slice(0,16).join(', ')+(enc.dataBytes.length>16?', ...':'')+
+    '\n\nBinary:\n'+enc.dataBytes.slice(0,8).map(b=>b.toString(2).padStart(8,'0')).join(' ')+(enc.dataBytes.length>8?' ...':'');
+
+  document.getElementById('sb1').textContent=
+    'Mode indicator (Byte mode): 0100\n'+
+    'Character count (8-bit):    '+txt.length.toString(2).padStart(8,'0')+' (= '+txt.length+')\n'+
+    'Header: 0100 '+txt.length.toString(2).padStart(8,'0')+'\n'+
+    'Total bits in stream: '+enc.bits.length+'\n'+
+    'Pad bytes used: 0xEC 0x11 (alternating)';
+
+  document.getElementById('sb2').textContent=
+    'EC level: '+document.getElementById('ecl').value+
+    '  |  EC codewords: '+enc.ecBytes.length+'\n\n'+
+    enc.ecBytes.map((b,i)=>'EC['+String(i).padStart(2,' ')+']: '+b.toString(2).padStart(8,'0')+' ('+b+')').join('\n');
+
+  document.getElementById('sb3').textContent=
+    'Grid size: 21 × 21 modules (Version 1)\n'+
+    'Finder Patterns: 3 corners (7×7 each) + 1-module separator\n'+
+    'Timing Pattern: alternating 1/0 on row 6 & col 6\n'+
+    'Dark module: fixed at (13, 8)\n'+
+    'Data path: right-to-left zigzag columns, alternating up/down\n'+
+    'Mask pattern 0: flip module if (row+col) % 2 === 0\n'+
+    'Total modules: 441  |  Data modules: '+enc.codewords.length*8;
+}
+
+function showTab(i,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('p'+i).classList.add('active');
+}
+function tog(i){
+  const b=document.getElementById('sb'+i);
+  const c=document.getElementById('ch'+i);
+  const open=b.classList.toggle('open');
+  c.classList.toggle('open',open);
+}
+function updateCount(){
+  document.getElementById('char-c').textContent=document.getElementById('txt').value.length+' chars';
+}
+function dlPNG(){
+  const c=document.getElementById('qr-canvas');
+  const a=document.createElement('a');
+  a.href=c.toDataURL('image/png');a.download='qrcode.png';a.click();
+  showToast('Downloaded ✓');
+}
+function dlSVG(){
+  const c=document.getElementById('qr-canvas');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${c.width}" height="${c.height}"><image href="${c.toDataURL()}" width="${c.width}" height="${c.height}"/></svg>`],{type:'image/svg+xml'}));
+  a.download='qrcode.svg';a.click();
+  showToast('SVG downloaded ✓');
+}
+function copyB64(){
+  navigator.clipboard.writeText(document.getElementById('qr-canvas').toDataURL()).then(()=>showToast('Base64 copied ✓'));
+}
+function shareQR(){
+  if(navigator.share) navigator.share({title:'QR Code'});
+  else showToast('Share not supported in this browser');
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+window.onload=()=>{updateCount();generate()};
+</script>
+</body>
+</html>
